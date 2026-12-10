@@ -1,0 +1,5 @@
+/* Small additions made for the React version */
+.form-msg{margin-top:10px;font-size:14px;font-weight:600}
+.form-msg.err{color:#c4290a}
+.btn:disabled{opacity:.85;cursor:default}
+#cx{cursor:pointer}
