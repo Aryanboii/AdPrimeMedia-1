@@ -7,7 +7,6 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
     port: 5173,
-    allowedHosts: ["5173-ipbop0h96no4h7pildnka-39e4819c.sg1.manus.computer"],
     proxy: { "/api": "http://localhost:3001" },
   },
   build: { chunkSizeWarningLimit: 900 },

@@ -79,3 +79,13 @@ npm test      # server: mock Gemini API → text reply, function-calling lead sa
 * **Chatbot facts / "call within 30 minutes (business hours)"** are assumptions in `prompts.js` — confirm with the agency.
 * The hero ad-card numbers (ROAS 4.8x, "50+ brands", etc.) are demo content.
 * Instagram reels are not included: Instagram does not allow embedding/downloading them automatically. Add reels as `.mp4` files and a small `<video>` section if wanted.
+
+## 4. Deploy on Vercel
+
+The repo root is the Vercel project (React build served from the CDN, Express API runs as one serverless function in `api/index.js`).
+
+1. Push to GitHub → Vercel → **Add New Project** → import the repo. Leave *Root Directory* as the repo root; the settings come from `vercel.json`.
+2. **Settings → Environment Variables** — add: `MAIL_USER`, `MAIL_PASS` (Gmail App Password), `MAIL_TO`, and optionally `GEMINI_API_KEY`, `GEMINI_MODEL`, `LEAD_WEBHOOK_URL`.
+3. Deploy. Check `https://<your-domain>/api/health`.
+
+Notes: Vercel's filesystem is read-only, so `leads.jsonl` is not written there — leads go to email (and the webhook, if set) and appear in the function logs. Rate limits are per serverless instance, so they are a soft guard only.

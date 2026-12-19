@@ -15,6 +15,9 @@ export async function sendLeadEmail(lead, config) {
       port: config.mailPort,
       secure: config.mailPort === 465,
       auth: { user: config.mailUser, pass: config.mailPass },
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000,
     });
     const rows = [
       ["Name", lead.name], ["Company", lead.company], ["Email", lead.email], ["Phone", lead.phone],

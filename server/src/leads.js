@@ -32,24 +32,39 @@ export function normaliseLead(input = {}, { requireConsent = false } = {}) {
   return lead;
 }
 
-/** Appends the lead to a JSONL file and (optionally) forwards it to a webhook. */
+/**
+ * Stores the lead and notifies the business.
+ * - Local / VPS: appended to a JSONL file.
+ * - Vercel: the filesystem is read-only, so the file step is skipped (the lead is delivered by email / webhook
+ *   and also printed to the function logs). Everything is awaited because a serverless function is frozen
+ *   as soon as the response is sent — fire-and-forget would silently drop the email.
+ */
 export async function saveLead(input, config, opts) {
   const lead = { id: randomUUID(), createdAt: new Date().toISOString(), ...normaliseLead(input, opts) };
 
-  await mkdir(path.dirname(config.leadsFile), { recursive: true });
-  await appendFile(config.leadsFile, JSON.stringify(lead) + "\n", "utf8");
-
-  if (config.leadWebhookUrl) {
-    // fire-and-forget: a slow webhook must never block the visitor
-    fetch(config.leadWebhookUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(lead),
-      signal: AbortSignal.timeout(5000),
-    }).catch((e) => console.error("[lead webhook]", e.message));
+  if (!process.env.VERCEL) {
+    try {
+      await mkdir(path.dirname(config.leadsFile), { recursive: true });
+      await appendFile(config.leadsFile, JSON.stringify(lead) + "\n", "utf8");
+    } catch (e) {
+      console.error("[lead file]", e.message);
+    }
+  } else {
+    console.log("[lead]", JSON.stringify(lead));
   }
 
-  // fire-and-forget email to the business inbox (failure is logged, lead is already saved)
-  sendLeadEmail(lead, config);
+  const tasks = [sendLeadEmail(lead, config)];
+  if (config.leadWebhookUrl) {
+    tasks.push(
+      fetch(config.leadWebhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(lead),
+        signal: AbortSignal.timeout(5000),
+      }).catch((e) => console.error("[lead webhook]", e.message))
+    );
+  }
+  await Promise.allSettled(tasks); // each task already swallows its own errors
+
   return lead;
 }
